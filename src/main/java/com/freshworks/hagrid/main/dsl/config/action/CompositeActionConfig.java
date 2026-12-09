@@ -4,10 +4,12 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 
 import com.freshworks.hagrid.traverser.DagNode;
 import com.freshworks.hagrid.traverser.ParentStep;
 import com.freshworks.hagrid.traverser.DagNode.NodeRateLimitObject;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.freshworks.hagrid.main.dsl.config.model.ModelSpec;
 import com.freshworks.hagrid.main.dsl.config.requests.RequestSpec;
 import com.google.common.base.Strings;
@@ -24,6 +26,8 @@ public class CompositeActionConfig {
     List<ActionConfig> actionConfigList = new ArrayList<>();
     ModelSpec modelSpec;
     RequestSpec requestSpec;
+    Closure<Map> outputClosure;
+
     DagNode rootNode = new DagNode(ParentStep.class.getName(), true);
 
     public CompositeActionConfig(ModelSpec modelSpec, RequestSpec requestSpec){
@@ -35,6 +39,10 @@ public class CompositeActionConfig {
         this.compositeActionName = compositeActionName;
     }
 
+    public void output(Closure<Map> closure){
+
+        this.outputClosure = closure;
+    }
 
     public ActionConfig getActionByName(String actionName){
 
@@ -48,12 +56,17 @@ public class CompositeActionConfig {
         return null;
     }
 
+    public void step(Closure simpleActionClosure){
+
+        this.simple_action(simpleActionClosure);
+    }
+
     public void simple_action(Closure simpleActionClosure){
 
         ActionConfig newAction = new ActionConfig(this.modelSpec, this.requestSpec);
         actionConfigList.add(newAction);
         simpleActionClosure.setDelegate(newAction);
-        simpleActionClosure.setResolveStrategy(Closure.DELEGATE_FIRST);
+        simpleActionClosure.setResolveStrategy(Closure.DELEGATE_ONLY);
         simpleActionClosure.call();
     }
 
@@ -102,8 +115,6 @@ public class CompositeActionConfig {
                         throw new IllegalArgumentException("This action is neither a root node, not belong with any parent. Action must either a root node or belong to a parent");
                     }
                 }
-
-                
             }
         }
     

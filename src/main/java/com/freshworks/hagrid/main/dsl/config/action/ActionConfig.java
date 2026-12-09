@@ -62,24 +62,13 @@ public class ActionConfig{
         this.name = name;
     }
 
+
     /**
      * Defines model name with which it is associated with 
      * @param modelName
      */
-    public void api_model(String modelName){
+    public void step_model(String modelName){
         this.apiModelConfig = this.modelSpec.getApiModelByName(modelName);
-    }
-
-    /**
-     * Defines model name with which it is associated with 
-     * @param modelName
-     */
-    public void output(String[] outputModelNameArray){
-
-        for(String output: outputModelNameArray){
-            OutputModelConfig outputModelConfig = this.modelSpec.getOutputModelByName(output);
-            this.outputModelConfigList.add(outputModelConfig);
-        }
     }
 
     /**
@@ -87,15 +76,14 @@ public class ActionConfig{
      * @param modelName
      */
 
-    public void request(String requestName, LinkedHashMap<String, String> mapping){
+    public void operation(String requestName, LinkedHashMap<String, Object> mapping){
         
         this.actionRequestConfig = new ActionRequestConfig();
         this.actionRequestConfig.setRequestConfig(requestSpec.getRequestByName(requestName));
 
         LinkedHashMap<String, Closure> newMapping = new LinkedHashMap<>();
 
-        for(Map.Entry<String, String> map : mapping.entrySet()){
-
+        for(Map.Entry<String, Object> map : mapping.entrySet()){
             String s = "{-> " + map.getValue() + " }";
             Closure c = (Closure)groovyShell.evaluate(s);
             newMapping.put(map.getKey(), c);
@@ -105,7 +93,7 @@ public class ActionConfig{
     }
 
 
-    public void request(String requestName){
+    public void operation(String requestName){
 
         ActionRequestConfig actionRequest = new ActionRequestConfig();
         this.actionRequestConfig = actionRequest;
@@ -118,14 +106,14 @@ public class ActionConfig{
      * @param modelName
      */
 
-    public void paginate_request(String requestName, LinkedHashMap<String, String> mapping){
+    public void paginate_operation(String requestName, LinkedHashMap<String, Object> mapping){
         
         this.paginateRequestConfig = new ActionRequestConfig();
         this.paginateRequestConfig.setRequestConfig(requestSpec.getRequestByName(requestName));
 
         LinkedHashMap<String, Closure> newMapping = new LinkedHashMap<>();
 
-        for(Map.Entry<String, String> map : mapping.entrySet()){
+        for(Map.Entry<String, Object> map : mapping.entrySet()){
 
             String s = "{-> " + map.getValue() + " }";
             Closure c = (Closure)groovyShell.evaluate(s);
@@ -135,7 +123,7 @@ public class ActionConfig{
         this.paginateRequestConfig.setMapping(newMapping);
     }
 
-    public void paginate_request(String requestName){
+    public void paginate_operation(String requestName){
 
         ActionRequestConfig actionRequest = new ActionRequestConfig();
         this.paginateRequestConfig = actionRequest;
@@ -165,7 +153,7 @@ public class ActionConfig{
     public void hooks(Closure closure){
 
         closure.setDelegate(this.hooksConfig);
-        closure.setResolveStrategy(Closure.DELEGATE_FIRST);
+        closure.setResolveStrategy(Closure.DELEGATE_ONLY);
         closure.call();
     }
 

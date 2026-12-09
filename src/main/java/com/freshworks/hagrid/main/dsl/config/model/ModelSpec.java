@@ -20,7 +20,7 @@ public class ModelSpec extends GroovyObjectSupport {
     private final List<OutputModelConfig> outputModelList = new ArrayList<>();
     ApplicationContext applicationContext;
 
-    public void api_model(Closure closure) {
+    public void step_model(Closure closure) {
         ApiModelConfig newModel = new ApiModelConfig();
         apiModelList.add(newModel);
 
@@ -40,7 +40,7 @@ public class ModelSpec extends GroovyObjectSupport {
         outputModelList.add(newModel);
 
         closure.setDelegate(newModel);
-        closure.setResolveStrategy(Closure.DELEGATE_FIRST);
+        closure.setResolveStrategy(Closure.DELEGATE_ONLY);
         closure.call();
     }
 

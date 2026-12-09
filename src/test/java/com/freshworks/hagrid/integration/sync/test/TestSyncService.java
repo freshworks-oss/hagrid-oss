@@ -21,12 +21,15 @@ import com.freshworks.hagrid.traverser.DagNode;
 import com.freshworks.hagrid.traverser.ParentStep;
 import com.google.common.collect.ImmutableMap;
 
+import groovy.lang.Closure;
+
 import org.dizitart.no2.filters.NitriteFilter;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import static org.dizitart.no2.filters.FluentFilter.where;
@@ -36,6 +39,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -341,33 +345,33 @@ public class TestSyncService {
     }
 
     @Test 
-    public void testSyncWhenRunningDynamicDag() throws Exception{
+    public void testSyncWhenRunningDynamicDagIOAction() throws Exception{
 
         ConnectorConfiguration connectorConfiguration = new ConnectorConfiguration();
 
-        ConnectorConfiguration.MongoDbConfiguration mongoDbConfiguration = new MongoDbConfiguration();
-        connectorConfiguration.setInfraDbType("mongo");
+        // ConnectorConfiguration.MongoDbConfiguration mongoDbConfiguration = new MongoDbConfiguration();
+        // connectorConfiguration.setInfraDbType("mongo");
 
-        connectorConfiguration.setMongoDbConfiguration(mongoDbConfiguration);
-        mongoDbConfiguration.setDatabaseHost("localhost");
-        mongoDbConfiguration.setDatabaseUserName("admin");
-        mongoDbConfiguration.setDatabasePassword("password12345");
-        mongoDbConfiguration.setDatabaseAuthDb("admin");
+        // connectorConfiguration.setMongoDbConfiguration(mongoDbConfiguration);
+        // mongoDbConfiguration.setDatabaseHost("localhost");
+        // mongoDbConfiguration.setDatabaseUserName("admin");
+        // mongoDbConfiguration.setDatabasePassword("password12345");
+        // mongoDbConfiguration.setDatabaseAuthDb("admin");
 
 
         ImmutableMap<String, String> x = ImmutableMap.<String, String>builder()
                 .put("waitBetweenCommunityPaginationInMs", "0").build();
 
-        SyncServiceContainer syncServiceContainer = syncService.configureWithDslDag(UUID.randomUUID().toString(), "test_composite_action" , x, connectorConfiguration);
+        SyncServiceContainer syncServiceContainer = syncService.configureWithDslDag(UUID.randomUUID().toString(), "new_format_action" , x, connectorConfiguration);
         syncService.startSync();
         SyncStatusService syncStatusService = syncServiceContainer.getBean(SyncStatusService.class);
         ConsumerService consumerService = syncServiceContainer.getBean(ConsumerService.class);
         syncStatusService.waitUntilSyncIsInProgress();
         
-        InfraDbCursor infraDbCursor = consumerService.getDslBasedOutputModelCursor("action1_output");
+        InfraDbCursor infraDbCursor = consumerService.getCursorByModelName("action1");
 
         while(infraDbCursor.hasNext()){
-            ObjectNode data = infraDbCursor.getNextOutputModel();
+            ObjectNode data = infraDbCursor.getNext();
             System.out.println(data);
         }
 
@@ -375,5 +379,36 @@ public class TestSyncService {
         // assertThat(syncStatusService.getTraverser_status() , Matchers.is(-1));
         // assertThat(syncStatusService.getProcessor_status() , Matchers.anyOf(Matchers.is(-1), Matchers.is(1)));
         // syncService.shutdown();
+    }
+
+    @Test 
+    public void testSyncWhenRunningDynamicDagNONIOAction() throws Exception{
+
+        ConnectorConfiguration connectorConfiguration = new ConnectorConfiguration();
+        connectorConfiguration.setInfraDbType("mongo");
+        MongoDbConfiguration mongoAutoConfiguration = new MongoDbConfiguration();
+        connectorConfiguration.setMongoDbConfiguration(mongoAutoConfiguration);
+
+        ImmutableMap<String, String> x = ImmutableMap.<String, String>builder()
+                .put("from_value", "amit")
+                .put("to_value", "amit")
+                .build();
+
+        SyncServiceContainer syncServiceContainer = syncService.configureWithDslDag(UUID.randomUUID().toString(), "compare_and_match" , x, connectorConfiguration);
+        syncService.startSync();
+        SyncStatusService syncStatusService = syncServiceContainer.getBean(SyncStatusService.class);
+        ConsumerService consumerService = syncServiceContainer.getBean(ConsumerService.class);
+        syncStatusService.waitUntilSyncIsInProgress();
+        
+        ActionSpec actionSpec = applicationContext.getBean(ActionSpec.class);
+        CompositeActionConfig compositeActionConfig = actionSpec.getActionByName("compare_and_match");
+
+        Closure<Map> c = compositeActionConfig.getOutputClosure();
+        Map data = c.call(consumerService);
+        System.out.println("Data is ");
+        System.out.println(data.get("data"));
+
+        System.out.println("Status is ");
+        System.out.println(data.get("status"));
     }
 }

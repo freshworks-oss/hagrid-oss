@@ -170,7 +170,7 @@ public class ActionService {
 
             c.getValue().setDelegate(this.actionContext);
             c.getValue().setResolveStrategy(Closure.DELEGATE_FIRST);
-            String resolvedParam = String.valueOf(c.getValue().call());
+            Object resolvedParam = c.getValue().call();
 
             resolvedContext.put(c.getKey(), resolvedParam);
         }
@@ -194,6 +194,7 @@ public class ActionService {
             if(executeClosure == null){
                 
                 ActionRequest request = (ActionRequest)requestResponseContainer.getRequest();
+                this.actionContext.setActionRequest(request);
                 ActionResponse actionResponse = this.requestService.execute(request);
                 requestResponseContainer.setResponse(actionResponse);
                 return requestResponseContainer;
@@ -274,7 +275,7 @@ public class ActionService {
         for(Map.Entry<String, Closure> c : actionRequestMapping.entrySet()){
 
             c.getValue().setDelegate(actionContext);
-            c.getValue().setResolveStrategy(Closure.DELEGATE_ONLY);
+            c.getValue().setResolveStrategy(Closure.DELEGATE_FIRST);
             Object resolvedParam = c.getValue().call();
 
             resolvedContext.put(c.getKey(), resolvedParam);
@@ -324,18 +325,16 @@ public class ActionService {
                 // First resolve response Path here 
                 Closure c = this.actionConfig.getResponsePathClosure();
                 c.setDelegate(actionContext);
-                c.setResolveStrategy(Closure.DELEGATE_ONLY);
+                c.setResolveStrategy(Closure.DELEGATE_FIRST);
                 parsedResponse = objectMapper.convertValue(c.call(), JsonNode.class);
                 apiModelConfig = actionConfig.getApiModelConfig();
-                this.actionContext.getActionSharedMap().put("_api_config_model_name", apiModelConfig.getName());
+                this.actionContext.getActionSharedMap().put("_step_config_model_name", apiModelConfig.getName());
 
                 List<String> outputModelConfigListName = new ArrayList<>();
 
                 for(OutputModelConfig outputModelConfig: actionConfig.getOutputModelConfigList()){
                     outputModelConfigListName.add(outputModelConfig.getName());
                 }
-                this.actionContext.getActionSharedMap().put("_output_config_model_name", outputModelConfigListName);
-                this.actionContext.getActionSharedMap().put("_response_type", "OK");
             }
 
             else{
@@ -346,13 +345,7 @@ public class ActionService {
                 apiModelConfig = this.modelSpec.getApiModelByName(parseSyncResponseObject.getModelName());
 
                 // Change the response of the context 
-                    
-
-
-
-                this.actionContext.getActionSharedMap().put("_api_config_model_name", apiModelConfig.getName());
-                this.actionContext.getActionSharedMap().put("_output_config_model_name", parseSyncResponseObject.getOutputConfigModelNameList());
-                this.actionContext.getActionSharedMap().put("_response_type", parseSyncResponseObject.getResponseType());
+                this.actionContext.getActionSharedMap().put("_step_config_model_name", apiModelConfig.getName());
             }
         
 
@@ -413,16 +406,16 @@ public class ActionService {
         try{
 
             Hooks hook = this.actionResolver.resolveHook(actionConfig.getHooksConfig(),null);
-            Closure actionCloseClosure = hook.getActionCloseClosure();
+            Closure stepCloseClosure = hook.getStepCloseClosure();
 
-            if(actionCloseClosure != null){
+            if(stepCloseClosure != null){
             
                 ActionRequest r = objectMapper.convertValue(requestResponseContainer.getRequest(), ActionRequest.class);
                 ActionResponse res = objectMapper.convertValue(requestResponseContainer.getResponse(), ActionResponse.class); 
 
                 this.actionContext.setActionRequest(r);
                 this.actionContext.setActionResponse(res);
-                hook.call_actionCloseClosure(this.actionContext);
+                hook.call_stepCloseClosure(this.actionContext);
             }
         }
 

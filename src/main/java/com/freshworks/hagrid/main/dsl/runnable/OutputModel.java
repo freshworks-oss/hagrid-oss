@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.freshworks.hagrid.main.dsl.config.model.OutputModelConfig;
 import com.freshworks.hagrid.main.dsl.config.model.OutputModelConfig.ModelBinding;
+import com.freshworks.hagrid.main.dsl.runnable.request.ActionResponse.ACTION_HTTP_CODE;
 
 import groovy.lang.Binding;
 import groovy.lang.Closure;
@@ -25,7 +26,6 @@ import lombok.Setter;
 public class OutputModel {
 
     static ObjectMapper objectMapper = new ObjectMapper();
-    
     String name;
     ObjectNode data = objectMapper.createObjectNode();
 
@@ -90,18 +90,9 @@ public class OutputModel {
     
     public void populate(ApiModel model){
 
-        String modelName = model.getName();
-        JsonNode node = model.getData();
-
-        for(Map.Entry<String, ModelBinding> entry : outputFieldMapping.entrySet()){
-
-            String outputFieldName = entry.getKey();
-            ModelBinding apiModelBinding = entry.getValue();
-
-            if(apiModelBinding.getModelName().equalsIgnoreCase(modelName)){
-                this.data.set(outputFieldName, node.get(apiModelBinding.getModelField()));
-            }
-        }
+        this.name = model.getName();
+        ObjectNode node = model.getData();
+        this.data = node.deepCopy();
     }
     
     public void key(String keyLang){

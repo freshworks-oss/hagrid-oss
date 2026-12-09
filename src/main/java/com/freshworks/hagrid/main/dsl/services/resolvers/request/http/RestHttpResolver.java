@@ -20,6 +20,9 @@ public class RestHttpResolver{
         
         ActionHttpRestRequest httpRequest = new ActionHttpRestRequest();
 
+        String name = requestConfig.getName();
+        httpRequest.setName(name);
+
         // resolve host key here
         String host = requestConfig.getHost();
         httpRequest.setHost(resolveStr(host, context));
@@ -147,7 +150,7 @@ public class RestHttpResolver{
 
             if(str.contains( "{{" + map.getKey() + "}}")){
 
-               str = str.replace("{{" + map.getKey() + "}}", String.valueOf(map.getValue()));
+               str = str.replace("{{" + map.getKey() + "}}", map.getValue().toString());
             }
         }
 

@@ -90,10 +90,6 @@ public class NitriteDbList implements InfraDbList {
         NamespaceService namespace = syncServiceContainer.getBean(NamespaceService.class);
         AnalyticsFactory analyticsFactory = syncServiceContainer.getBean(AnalyticsFactory.class);
         analyticsService = analyticsFactory.getAnalyticsService(namespace.getNamespace());
-
-
-        Filter.and(where("x").eq("b"), Filter.or(where("dbString").eq("b"), where("x").eq("y")));
-        // (x == b) AND (("dbString" == "b") OR (x == y))
     }
 
 
@@ -276,9 +272,6 @@ public class NitriteDbList implements InfraDbList {
         Document subDocument = Document.createDocument(map);
         documentMap.put("list_index", listIndex);
         documentMap.put("value", subDocument);
-
-        System.out.println("List is " + this.listName);
-        System.out.println("sub document is " + subDocument);
         
         Document document = Document.createDocument(documentMap);   
         nitriteCollection.insert(document);
@@ -390,14 +383,14 @@ public class NitriteDbList implements InfraDbList {
 
             Filter developerFilter = spelToNitriteFilter(spelExpression.getAST(), false);
             
-            System.out.println(" developer filter captured is");
-            System.out.println(developerFilter.toString());
+            // System.out.println(" developer filter captured is");
+            // System.out.println(developerFilter.toString());
 
             
             Filter finalFilter = mainFilter.and(developerFilter);
 
-            System.out.println("Final filter is ");
-            System.out.println(finalFilter.toString());
+            // System.out.println("Final filter is ");
+            // System.out.println(finalFilter.toString());
 
             documentCursor = this.nitriteCollection.find(finalFilter, options);
         }
@@ -432,13 +425,13 @@ public class NitriteDbList implements InfraDbList {
             Filter developerFilter = null;    
             developerFilter = spelToNitriteFilter(spelExpression.getAST(), true);
             
-            System.out.println(" developer filter captured is");
-            System.out.println(developerFilter.toString());
+            // System.out.println(" developer filter captured is");
+            // System.out.println(developerFilter.toString());
 
             Filter finalFilter = Filter.and(mainFilter, nameFilter, developerFilter);
 
-            System.out.println("Final filter is ");
-            System.out.println(finalFilter.toString());
+            // System.out.println("Final filter is ");
+            // System.out.println(finalFilter.toString());
 
             documentCursor = this.nitriteCollection.find(finalFilter, options);
         }
@@ -452,8 +445,8 @@ public class NitriteDbList implements InfraDbList {
 
             Filter finalFilter = Filter.and(mainFilter, nameFilter);
 
-            System.out.println("Final filter is ");
-            System.out.println(finalFilter.toString());
+            // System.out.println("Final filter is ");
+            // System.out.println(finalFilter.toString());
 
             documentCursor = this.nitriteCollection.find(finalFilter, options);
         }
@@ -543,5 +536,11 @@ public class NitriteDbList implements InfraDbList {
             
             this.nitriteCollection.createIndex( "value.outputModel.data." + field);
         }
+    }
+
+    @Override
+    public void removePublisher() throws Exception {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'removePublisher'");
     }
 }
